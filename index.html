@@ -537,7 +537,7 @@
   .obadge{display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; margin-left:4px; border-radius:50%; background:var(--status-out); color:#fff; font-family:"IBM Plex Mono",monospace; font-size:9px; font-weight:700; vertical-align:1px; cursor:help;}
   .dpl.ig{color:var(--status-out); font-weight:700; border-bottom-color:var(--status-out);}
   td.dcell.ig, .dun.ig{background:color-mix(in srgb, var(--status-out) 12%, transparent); box-shadow:inset 3px 0 0 var(--status-out);}
-  .dbadge.igb{background:var(--status-out); color:#fff;} .dbadge.igr{background:var(--status-out); color:#fff;} .dbadge.lastin{background:var(--status-questionable); color:#2a2200;}
+  .dbadge.igb{background:var(--status-out); color:#fff;} .dcell.igl, tr.igl > td, .mrow.igl{background:color-mix(in srgb, #e5484d 15%, var(--surface));} .dcell.igl.igret, tr.igl.igret > td, .mrow.igl.igret{background:color-mix(in srgb, #e5484d 7%, var(--surface));} .igl .dpl{color:color-mix(in srgb, #d93036 85%, var(--text)); font-weight:600;} .igl.igret .dpl{color:color-mix(in srgb, #d93036 55%, var(--text));} .dbadge.igr{background:var(--status-out); color:#fff;} .dbadge.lastin{background:var(--status-questionable); color:#2a2200;}
   .pc-ig{margin:8px 0 2px; padding:7px 9px; border-radius:7px; border:1px solid var(--status-out); background:color-mix(in srgb, var(--status-out) 10%, transparent); font-size:12px; line-height:1.45;}
   .pc-ig b{color:var(--status-out); font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.03em;}
   .igkey{color:var(--status-out); font-weight:700;}
@@ -2106,6 +2106,7 @@
     if(DEPTH.ingame) Object.keys(DEPTH.ingame.teams).forEach(function(a){ var m = {}; DEPTH.ingame.teams[a].forEach(function(e){ m[nkey(e[0])] = e; }); IGM[a] = m; });
     function igHit(a, name){ return IGM[a] ? findIn(IGM[a], name) : null; }
     var IGTXT = {out:"LEFT GAME · did not return", ret:"LEFT GAME · returned", q:"LEFT GAME · return unclear", returned:"LEFT GAME · returned", unknown:"LEFT GAME · return unclear"};
+    function igCls(a, name){ var e = igHit(a, name); if(!e) return ""; return (e[2] === "returned" || e[2] === "ret") ? " igl igret" : " igl"; }
     function igBadge(a, name){ var e = igHit(a, name); if(!e) return ""; var ret = e[2] === "returned" || e[2] === "ret", unk = e[2] === "q" || e[2] === "unknown"; return '<span class="dbadge igb" title="'+esc('Left his '+DEPTH.ingame.label+' game -- '+(ret ? 'returned' : unk ? 'return unclear' : 'did not return')+' ('+e[1]+')'+(e[3] ? '. '+e[3] : ''))+'">LEFT</span>'; }
     // ---- missed the last game: yellow INACTIVE (pregame inactive list, or games-missed tag on his report row) ----
     function lastBadge(a, name){
@@ -2491,7 +2492,7 @@
       var num = pl[0], name = pl[1], ss = snapSummary(a, name, unit, pl[3]);
       var lr = String(pl[2] || '').replace(/\d+$/, ''), olS = unit === "O" && /^(LT|LG|C|RG|RT)$/.test(lr) ? olStrip(a, name, lr) : ''
       if(!olS && unit === "O" && skExpected(lr)) olS = skStrip(a, name, lr);
-      return '<td class="dcell'+'"><div class="dname">' + (num ? '<span class="dnum">'+esc(num)+'</span>' : '') + plink(a, name) + injBadge(a, name) + (unit === "D" ? alignChip(a, name) : '') + '</div>' +
+      return '<td class="dcell'+igCls(a, name)+'"><div class="dname">' + (num ? '<span class="dnum">'+esc(num)+'</span>' : '') + plink(a, name) + injBadge(a, name) + (unit === "D" ? alignChip(a, name) : '') + '</div>' +
         '<div class="dsnap">' + ss.html + olS + '</div></td>';
     }
 
@@ -2519,7 +2520,7 @@
       jobs.forEach(function(j){
         var main = j.p.filter(function(p){ return p[2] && p[2] !== "PS" && p[2] !== "RES"; });
         var rest = main.slice(3), ps = j.p.filter(function(p){ return p[2] === "PS" || p[2] === "RES"; });
-        var extra = rest.map(function(p){ return plink(a, p[1]) + injBadge(a, p[1]); }).concat(ps.map(function(p){ return '<span class="dps">'+plink(a, p[1])+(p[2]==="RES"?' (res.)':' (PS)')+'</span>' + injBadge(a, p[1]); })).join(', ');
+        var extra = rest.map(function(p){ var c = igCls(a, p[1]); return (c ? '<span class="'+c.trim()+'">'+plink(a, p[1])+'</span>' : plink(a, p[1])) + injBadge(a, p[1]); }).concat(ps.map(function(p){ return '<span class="dps">'+plink(a, p[1])+(p[2]==="RES"?' (res.)':' (PS)')+'</span>' + injBadge(a, p[1]); })).join(', ');
         html += '<tr><th class="djob">'+esc(j.j)+(j.g && j.g !== j.j ? '<span class="dgrp">'+esc(j.g)+'</span>' : '')+'</th>' +
           playerCell(a, main[0], curUnit) + playerCell(a, main[1], curUnit) + playerCell(a, main[2], curUnit) +
           '<td class="dcell dextra">'+(extra || '—')+'</td></tr>';
@@ -2592,7 +2593,7 @@
       var rowHtml = function(r){
         var gmax = {}; cfg.cols.forEach(function(c, i){ if(c[2]) { var g = c[2]; if(gmax[g] === undefined || r.v[i] > r.v[gmax[g]]) gmax[g] = i; } });
         var pri = {}; Object.keys(gmax).forEach(function(g){ if(r.v[gmax[g]] > 0 && r.v[gmax[g]] >= r.v[0] * 0.1) pri[gmax[g]] = 1; });
-        return '<tr><td class="pname">'+plink(a, r.n)+'<span class="spos">'+esc(r.pos)+'</span>'+injBadge(a, r.n)+'</td>' + r.v.map(function(v, i){
+        return '<tr class="'+igCls(a, r.n).trim()+'"><td class="pname">'+plink(a, r.n)+'<span class="spos">'+esc(r.pos)+'</span>'+injBadge(a, r.n)+'</td>' + r.v.map(function(v, i){
           var sep = (i === 2 || (cfg.cols[i][2] && (!cfg.cols[i-1][2] || cfg.cols[i-1][2] !== cfg.cols[i][2]))) ? ' sep' : '';
           var txt = i === 1 ? v.toFixed(1) : (v ? String(v) : '·'); return '<td class="'+(v ? '' : 'z')+(pri[i] ? ' pri' : '')+sep+'">'+txt+'</td>'; }).join('') + '</tr>'; };
       if(sGroup && cfg.order && sSort === null){
@@ -2680,7 +2681,7 @@
       if(o.sh && o.sh.pct !== null) chips += '<span class="mpct" title="'+esc('Share of '+(o.sh.ui ? 'defensive' : 'offensive')+' snaps in the '+o.sh.g+' game'+(o.sh.g === 1 ? '' : 's')+' he played this season'+(o.sh.from ? ' (with '+o.sh.from+')' : ''))+'">'+o.sh.pct+'%'+(o.sh.from ? ' w/ '+esc(o.sh.from) : '')+'</span>';
       var inj = o.inj && o.inj !== "—" ? '<span class="minj">'+esc(o.inj)+'</span>' : '';
       var ret = o.kind === "r" && o.r[4] ? '<span class="mret">'+esc(o.r[4] === "Season" ? "out for season" : o.r[4])+'</span>' : '';
-      return '<div class="mrow'+(o.st ? '' : ' bench')+'"><div class="mname">'+plink(a, o.n)+'<span class="upos">'+esc(o.pos)+'</span>'+chips+'</div>' +
+      return '<div class="mrow'+(o.st ? '' : ' bench')+igCls(a, o.n)+'"><div class="mname">'+plink(a, o.n)+'<span class="upos">'+esc(o.pos)+'</span>'+chips+'</div>' +
         '<div class="mstat">'+inj+injBadge(a, o.n)+ret+'</div></div>';
     }
     function mCount(rows){
